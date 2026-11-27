@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: stacklab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stacklab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stacklab_secret_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-stacklab_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - stacklab_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stacklab} -d ${POSTGRES_DB:-stacklab_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stacklab-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-stacklab}:${POSTGRES_PASSWORD:-stacklab_secret_change_me}@postgres:5432/${POSTGRES_DB:-stacklab_db}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-replace_with_a_long_random_64_char_secret_in_production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      CRON_ENABLED: ${CRON_ENABLED:-true}
+      DEADLINE_APPROACHING_HOURS: ${DEADLINE_APPROACHING_HOURS:-24}
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: stacklab-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  stacklab_pgdata:

@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Environment files
+.env
+.env.local
+backend/.env
+frontend/.env
+
+# Build outputs
+frontend/dist/
+backend/dist/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local embedded postgres data (dev fallback)
+backend/.pgdata/
+.pgdata/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
